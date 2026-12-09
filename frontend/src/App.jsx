@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import './index.css'
 
-const API_URL = 'http://localhost:8000'
+const API_URL = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '')
+  || (import.meta.env.MODE === 'github-pages' ? '' : 'http://localhost:8000')
 const APP_TITLE = 'CuriosityEngine AI - An AI-Powered Critical Thinking and Exploratory Learning Platform'
 const [APP_NAME, APP_DESCRIPTION] = APP_TITLE.split(' - ')
 
@@ -10,6 +11,16 @@ function WorkTitle({ className }) {
     <h1 className={className}>
       <span className="work-title-name">{APP_NAME}</span>{' - '}{APP_DESCRIPTION}
     </h1>
+  )
+}
+
+function AuthHeader() {
+  return (
+    <div className="auth-header">
+      <div className="logo-icon">🧠</div>
+      <WorkTitle className="auth-title" />
+      <p className="auth-subtitle">Learn through Socratic questioning</p>
+    </div>
   )
 }
 
@@ -159,15 +170,22 @@ function App() {
     setCurrentTopic(null)
   }
 
+  if (!API_URL) {
+    return (
+      <main className="auth-container">
+        <div className="auth-card">
+          <AuthHeader />
+          <p className="auth-subtitle">Sign-in and chat are unavailable on this preview.</p>
+        </div>
+      </main>
+    )
+  }
+
   if (view === 'auth') {
     return (
       <div className="auth-container">
         <div className="auth-card">
-          <div className="auth-header">
-            <div className="logo-icon">🧠</div>
-            <WorkTitle className="auth-title" />
-            <p className="auth-subtitle">Learn through Socratic questioning</p>
-          </div>
+          <AuthHeader />
           
           {error && <div className="error-banner">{error}</div>}
           

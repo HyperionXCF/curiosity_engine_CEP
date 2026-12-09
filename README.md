@@ -188,6 +188,10 @@ npm install
 npm run dev
 ```
 
+## GitHub Pages
+
+The deployment workflow builds the frontend from `main`. Set the repository Actions variable `VITE_API_URL` to the public HTTPS address of the learning API to enable sign-in and chat. Without that variable, the published website displays the project title and introductory content.
+
 ---
 
 # 🌱 Future Improvements
