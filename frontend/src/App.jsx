@@ -2,6 +2,16 @@ import { useState, useEffect, useRef } from 'react'
 import './index.css'
 
 const API_URL = 'http://localhost:8000'
+const APP_TITLE = 'CuriosityEngine AI - An AI-Powered Critical Thinking and Exploratory Learning Platform'
+const [APP_NAME, APP_DESCRIPTION] = APP_TITLE.split(' - ')
+
+function WorkTitle({ className }) {
+  return (
+    <h1 className={className}>
+      <span className="work-title-name">{APP_NAME}</span>{' - '}{APP_DESCRIPTION}
+    </h1>
+  )
+}
 
 function App() {
   const [view, setView] = useState('auth')
@@ -155,7 +165,7 @@ function App() {
         <div className="auth-card">
           <div className="auth-header">
             <div className="logo-icon">🧠</div>
-            <h1 className="auth-title">CURIOPLAY</h1>
+            <WorkTitle className="auth-title" />
             <p className="auth-subtitle">Learn through Socratic questioning</p>
           </div>
           
@@ -225,7 +235,7 @@ function App() {
         <div className="header-left">
           <div className="logo-icon small">🧠</div>
           <div>
-            <h1 className="header-title">CURIOPLAY</h1>
+            <WorkTitle className="header-title" />
             {currentTopic && <span className="topic-indicator">Topic: {currentTopic}</span>}
           </div>
         </div>
@@ -237,7 +247,7 @@ function App() {
         {messages.length === 0 && (
           <div className="welcome-message">
             <div className="welcome-icon">💭</div>
-            <h2>Welcome to Curioplay!</h2>
+            <h2>What would you like to explore?</h2>
             <p>Start a conversation to begin learning. I'll help you explore topics through Socratic questioning.</p>
           </div>
         )}

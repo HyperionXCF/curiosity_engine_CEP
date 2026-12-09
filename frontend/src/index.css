@@ -60,11 +60,17 @@ body {
   font-size: 1.5rem;
 }
 
+.work-title-name {
+  white-space: nowrap;
+}
+
 .auth-title {
-  font-size: 2rem;
+  font-size: clamp(1.25rem, 4vw, 1.5rem);
   font-weight: 900;
-  letter-spacing: 2px;
-  margin-bottom: 0.25rem;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  margin-bottom: 0.75rem;
 }
 
 .auth-subtitle {
@@ -168,6 +174,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 1rem;
   box-shadow: 0 4px 0 var(--dark);
   position: sticky;
   top: 0;
@@ -181,9 +188,10 @@ body {
 }
 
 .header-title {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-weight: 900;
-  letter-spacing: 1px;
+  line-height: 1.35;
+  text-wrap: pretty;
 }
 
 .topic-indicator {
@@ -395,6 +403,7 @@ body {
 
 .chat-input {
   flex: 1;
+  min-width: 0;
   padding: 1rem;
   border: var(--border-width) solid var(--dark);
   font-size: 1rem;
@@ -430,6 +439,16 @@ body {
 @media (max-width: 600px) {
   .auth-card {
     padding: 1.5rem;
+  }
+
+  .chat-header {
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding-inline: 1rem;
+  }
+
+  .header-title {
+    font-size: 0.875rem;
   }
   
   .message-bubble {

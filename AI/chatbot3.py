@@ -62,10 +62,13 @@ def is_greeting(message):
 # ==============================
 # SYSTEM PROMPT
 # ==============================
+WORK_TITLE = "CuriosityEngine AI - An AI-Powered Critical Thinking and Exploratory Learning Platform"
+
+
 def systemprompt_building(active_topic):
 
     return f"""
-You are Curioplay — an interest-focused Socratic AI tutor.
+You are {WORK_TITLE} — an interest-focused Socratic AI tutor.
 
 Current teaching topic: {active_topic}
 
@@ -264,5 +267,5 @@ Start Socratic question about {active_topic}.
 # ==============================
 gr.ChatInterface(
     fn=toDoChat,
-    title="Curioplay — Adaptive Socratic Learning AI"
+    title=WORK_TITLE
 ).launch()
