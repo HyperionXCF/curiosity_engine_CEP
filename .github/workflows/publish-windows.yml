@@ -1,0 +1,36 @@
+name: Publish Windows v0.1.1
+
+on:
+  push:
+    branches: [codex/publish-windows-v0.1.1]
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN: '48482615807'
+      BUILD_COMMIT: bdb5a92272753761f2c8706cad4c1f4b0450557e
+      INSTALLER: CuriosityEngine-AI-Windows-x64-setup.exe
+    steps:
+      - name: Publish the tested installer
+        shell: bash
+        run: |
+          test "$(gh run view "$BUILD_RUN" --json conclusion --jq .conclusion)" = success
+          test "$(gh run view "$BUILD_RUN" --json headSha --jq .headSha)" = "$BUILD_COMMIT"
+          gh run download "$BUILD_RUN" --name CuriosityEngine-AI-Windows-x64
+          printf '%s  %s\n' '84778d25cebd96211d64165dbabd7b73a248c45fde5ef85913c7297250a07773' "$INSTALLER" | sha256sum --check
+          cat > notes.md <<'EOF'
+          This Windows update uses Groq’s `openai/gpt-oss-120b` for chat and topic extraction. Install `CuriosityEngine-AI-Windows-x64-setup.exe` to update the desktop app.
+
+          The app reads `GROQ_API_KEY` from `%APPDATA%\com.hyperionxcf.curiosityengineai\.env`. Chat needs internet access. The installer is unsigned.
+          EOF
+          gh release create v0.1.1-windows "$INSTALLER" \
+            --target "$BUILD_COMMIT" --title 'CuriosityEngine AI for Windows v0.1.1' \
+            --prerelease --notes-file notes.md
