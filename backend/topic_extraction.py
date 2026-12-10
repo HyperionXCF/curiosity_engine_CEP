@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from llm_service import get_llm_client
+from llm_service import GROQ_MODEL, get_llm_client
 
 
 def send_plain_prompt_to_llm(prompt: str) -> str:
@@ -10,16 +10,17 @@ def send_plain_prompt_to_llm(prompt: str) -> str:
     client = get_llm_client()
     try:
         response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=GROQ_MODEL,
             messages=[
                 {"role": "system", "content": "You are a precise AI assistant."},
                 {"role": "user", "content": prompt}
             ],
             temperature=0.2,
-            max_tokens=20
+            reasoning_effort="low",
+            max_completion_tokens=256,
         )
 
-        return response.choices[0].message.content.strip()
+        return (response.choices[0].message.content or "").strip()
 
     except Exception as e:
         raise HTTPException(

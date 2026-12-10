@@ -98,7 +98,7 @@ def generate_socratic_prompt(user, topic, current_level_text, history_data, sess
     If you cannot generate JSON, return:
 
     {{
-    "main_explanation": "Error",
+    "ai_answer": "Error",
     "follow_up_questions": []
     }}
     """

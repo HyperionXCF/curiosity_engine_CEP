@@ -4,11 +4,26 @@ from functools import lru_cache
 from dotenv import load_dotenv
 from fastapi import HTTPException
 from openai import OpenAI
-import requests # needed when we will use our own endpoint
 
 load_dotenv()
 
-# CURIOSITY_ENGINE_URL = "http://localhost:9000/generate"  # endpoint by vipul.
+GROQ_MODEL = "openai/gpt-oss-120b"
+LEARNING_RESPONSE_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "learning_response",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "ai_answer": {"type": "string"},
+                "follow_up_questions": {"type": "array", "items": {"type": "string"}},
+            },
+            "required": ["ai_answer", "follow_up_questions"],
+            "additionalProperties": False,
+        },
+    },
+}
 
 
 @lru_cache(maxsize=1)
@@ -26,52 +41,22 @@ def send_prompt_to_llm(prompt: str) -> dict:
     """
     client = get_llm_client()
     try:
-
-        # response = requests.post(
-        #     CURIOSITY_ENGINE_URL,
-        #     json={"question": prompt}
-        # )
-
-        # if response.status_code != 200:
-        #     raise HTTPException(
-        #         status_code=500,
-        #         detail="Curiosity Engine failed"
-        #     )
-        
         response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=GROQ_MODEL,
             messages=[
-                {"role": "system",
-                "content": """
-                You are a strict JSON API.
-                You must ALWAYS return valid JSON.
-                Never return plain text.
-                Never explain outside JSON.
-                If you fail, the system will crash.
-                """
-                },
-                {"role": "user", "content": prompt}
+                {"role": "system", "content": "Return a JSON learning response."},
+                {"role": "user", "content": prompt},
             ],
             temperature=0.7,
-            max_tokens=500
+            reasoning_effort="low",
+            max_completion_tokens=1536,
+            response_format=LEARNING_RESPONSE_FORMAT,
         )
-
-        text = response.choices[0].message.content
-        
-        # Remove accidental markdown
-        if text.startswith("```"):
-            text = text.replace("```json", "").replace("```", "").strip()
-
-        # Convert string → dictionary
-        parsed_output = json.loads(text)
-
-        return parsed_output
-    
-    except json.JSONDecodeError:
+        return json.loads(response.choices[0].message.content or "")
+    except json.JSONDecodeError as error:
         raise HTTPException(
             status_code=500,
-            detail=f"Model did not return valid JSON: {text}"
-        )
-
+            detail="Groq did not return a complete learning response.",
+        ) from error
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Groq API failed: {str(e)}")
