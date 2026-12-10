@@ -192,6 +192,12 @@ npm run dev
 
 The deployment workflow builds the frontend from `main`. Set the repository Actions variable `VITE_API_URL` to the public HTTPS address of the learning API to enable sign-in and chat. Without that variable, the published website displays the project title and introductory content.
 
+## Windows desktop app
+
+Run `CuriosityEngine-AI-Windows-x64-setup.exe` to install the Tauri app. It includes the React interface, the Python runtime, the FastAPI service, and SQLite. Accounts and progress are stored under `%APPDATA%\com.hyperionxcf.curiosityengineai`.
+
+For AI replies, set `GROQ_API_KEY` in a `.env` file in that folder and restart the app. The standalone web API uses its own `DATABASE_URL` and `SECRET_KEY` environment variables.
+
 ---
 
 # 🌱 Future Improvements

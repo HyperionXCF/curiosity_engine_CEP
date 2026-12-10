@@ -1,0 +1,93 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/windows-tauri-app]
+    paths:
+      - backend/**
+      - frontend/**
+      - .github/workflows/windows-installer.yml
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13.17'
+          architecture: x64
+      - name: Install frontend packages and build assets
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build -- --mode desktop
+      - name: Prepare the bundled Python backend
+        shell: pwsh
+        run: |
+          $runtime = 'frontend/src-tauri/desktop-runtime'
+          $archive = Join-Path $env:RUNNER_TEMP 'python-embed.zip'
+          $sha = '9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38'
+          Invoke-WebRequest 'https://www.python.org/ftp/python/3.13.17/python-3.13.17-embed-amd64.zip' -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne $sha) { throw 'Python download hash mismatch' }
+          Expand-Archive $archive -DestinationPath $runtime
+          Set-Content "$runtime/python313._pth" -Encoding ascii -Value @('python313.zip', '.', 'app', 'packages')
+          New-Item -ItemType Directory "$runtime/app" | Out-Null
+          Copy-Item backend/*.py "$runtime/app"
+          Copy-Item frontend/dist "$runtime/app/web" -Recurse
+          python -m pip install --disable-pip-version-check --only-binary=:all: --requirement backend/requirements.txt --target "$runtime/packages"
+      - name: Compile and bundle the NSIS installer
+        working-directory: frontend
+        run: npm exec --yes --package @tauri-apps/cli@2.12.6 -- tauri build --bundles nsis --target x86_64-pc-windows-msvc -- --locked
+      - name: Install and test the packaged app
+        shell: pwsh
+        run: |
+          $installer = @(Get-ChildItem 'frontend/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis' -Filter '*-setup.exe')
+          if ($installer.Count -ne 1) { throw 'Expected one Windows installer' }
+          $installDir = Join-Path $env:RUNNER_TEMP 'CuriositySmoke'
+          $setup = Start-Process $installer[0].FullName -ArgumentList '/S', "/D=$installDir" -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Installer exited with $($setup.ExitCode)" }
+          $app = Start-Process (Join-Path $installDir 'curiosity-engine-ai.exe') -PassThru
+          $backendLog = Join-Path $env:APPDATA 'com.hyperionxcf.curiosityengineai/backend.log'
+          try {
+            $origin = $null
+            for ($attempt = 0; $attempt -lt 45 -and !$origin; $attempt++) {
+              if ($app.HasExited) { throw 'The installed Tauri app exited during startup' }
+              $python = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($app.Id) AND Name = 'python.exe'"
+              if ($python) {
+                $listener = Get-NetTCPConnection -State Listen -OwningProcess $python.ProcessId -ErrorAction SilentlyContinue | Where-Object LocalAddress -eq '127.0.0.1' | Select-Object -First 1
+                if ($listener) { $origin = "http://127.0.0.1:$($listener.LocalPort)" }
+              }
+              if (!$origin) { Start-Sleep -Seconds 1 }
+            }
+            if (!$origin) { throw 'The packaged learning API did not start' }
+            $title = 'CuriosityEngine AI - An AI-Powered Critical Thinking and Exploratory Learning Platform'
+            $page = Invoke-WebRequest "$origin/"
+            if (!$page.Content.Contains("<title>$title</title>")) { throw 'The packaged title is incorrect' }
+            $registration = @{ name = 'Windows build check'; age = 25; email = 'windows-build@example.com'; password = 'local-smoke-test' } | ConvertTo-Json
+            Invoke-RestMethod "$origin/register" -Method Post -ContentType 'application/json' -Body $registration | Out-Null
+            $login = Invoke-RestMethod "$origin/login" -Method Post -ContentType 'application/x-www-form-urlencoded' -Body @{ username = 'windows-build@example.com'; password = 'local-smoke-test' }
+            if (!$login.access_token) { throw 'The installed backend did not sign in the test account' }
+            New-Item -ItemType Directory 'release-artifacts' | Out-Null
+            Copy-Item $installer[0].FullName 'release-artifacts/CuriosityEngine-AI-Windows-x64-setup.exe'
+          } catch {
+            if (Test-Path $backendLog) { Get-Content $backendLog }
+            throw
+          } finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id }
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: CuriosityEngine-AI-Windows-x64
+          path: release-artifacts/CuriosityEngine-AI-Windows-x64-setup.exe
+          if-no-files-found: error

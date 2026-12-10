@@ -1,5 +1,6 @@
 import json
 import os
+from functools import lru_cache
 from dotenv import load_dotenv
 from fastapi import HTTPException
 from openai import OpenAI
@@ -7,22 +8,23 @@ import requests # needed when we will use our own endpoint
 
 load_dotenv()
 
-# Groq API key
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-
 # CURIOSITY_ENGINE_URL = "http://localhost:9000/generate"  # endpoint by vipul.
 
-# Initialize Groq client
-client = OpenAI(
-    api_key=GROQ_API_KEY,
-    base_url="https://api.groq.com/openai/v1"
-)
+
+@lru_cache(maxsize=1)
+def get_llm_client() -> OpenAI:
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="AI chat requires a Groq API key.")
+    return OpenAI(api_key=api_key, base_url="https://api.groq.com/openai/v1")
+
 
 def send_prompt_to_llm(prompt: str) -> dict:
     """
     Sends prompt to Groq LLM
     and returns structured response.
     """
+    client = get_llm_client()
     try:
 
         # response = requests.post(

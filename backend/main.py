@@ -1,7 +1,8 @@
 from datetime import datetime, timezone
+import os
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from llm_service import send_prompt_to_llm
+from llm_service import get_llm_client, send_prompt_to_llm
 from prompt_service import generate_socratic_prompt
 from topic_extraction import extract_topic_from_user_input
 from database import engine, session
@@ -24,13 +25,14 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
 app = FastAPI()
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+if os.getenv("CURIOSITY_DESKTOP") != "1":
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 
 def init_db():
@@ -121,6 +123,7 @@ def start_learning(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(init_db),
 ):
+    get_llm_client()
     try:
         # Decode token
         email = decode_access_token(token)
@@ -172,9 +175,10 @@ def start_learning(
                     .first()
                 )
                 if last_session:
-                    days_since_last = (
-                        datetime.now(timezone.utc) - last_session.session_start
-                    ).days
+                    last_started_at = last_session.session_start
+                    if last_started_at.tzinfo is None:
+                        last_started_at = last_started_at.replace(tzinfo=timezone.utc)
+                    days_since_last = (datetime.now(timezone.utc) - last_started_at).days
                     if days_since_last > 5:
                         decay_factor = 0.02
                         interest.score *= max(0, 1 - days_since_last * decay_factor)

@@ -1,8 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
 import './index.css'
 
+const DEFAULT_API_URLS = {
+  desktop: window.location.origin,
+  'github-pages': '',
+}
 const API_URL = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '')
-  || (import.meta.env.MODE === 'github-pages' ? '' : 'http://localhost:8000')
+  || (DEFAULT_API_URLS[import.meta.env.MODE] ?? 'http://localhost:8000')
 const APP_TITLE = 'CuriosityEngine AI - An AI-Powered Critical Thinking and Exploratory Learning Platform'
 const [APP_NAME, APP_DESCRIPTION] = APP_TITLE.split(' - ')
 
